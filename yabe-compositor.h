@@ -36,6 +36,7 @@ void yabe_compositor_move_pointer(float dx, float dy);
 /// @param is_pressed true if the button is pressed, false if released
 void yabe_compositor_button(uint32_t button, bool is_pressed);
 /// @param axis 0: vertical, 1: horizontal
+/// @param value down and right are positive
 void yabe_compositor_axis(uint32_t axis, float value);
 /// @param key same as the key code in the linux/input-event-codes.h
 ///            such as KEY_A

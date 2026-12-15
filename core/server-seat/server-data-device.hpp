@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "common/common.hpp"
-#include "core/data-device/data-device.hpp"
+#include "core/data-device/data-source.hpp"
 
 namespace yabe::core::server_seat {
 class ServerDataDevice {
@@ -12,10 +12,10 @@ class ServerDataDevice {
   explicit ServerDataDevice() = default;
   ~ServerDataDevice()         = default;
 
-  void set_selection(std::shared_ptr<data_device::DataDevice> data_device);
+  void set_selection(std::shared_ptr<data_device::DataSource> source);
   void send_selection(wl_client* client);
 
  private:
-  std::weak_ptr<data_device::DataDevice> selected_;
+  std::weak_ptr<data_device::DataSource> selected_;
 };
 }  // namespace yabe::core::server_seat

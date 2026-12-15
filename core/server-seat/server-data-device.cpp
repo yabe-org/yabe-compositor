@@ -5,8 +5,12 @@
 
 namespace yabe::core::server_seat {
 void ServerDataDevice::set_selection(
-    std::shared_ptr<data_device::DataDevice> data_device) {  // NOLINT
-  this->selected_ = data_device;
+    std::shared_ptr<data_device::DataSource> source) {  // NOLINT
+  const auto current_source = this->selected_.lock();
+  if (current_source && current_source != source) {
+    current_source->send_cancelled();
+  }
+  this->selected_ = source;
   auto keyboard_focused_surface =
       server::get().seat.keyboard.get_focused_surface().lock();
   if (!keyboard_focused_surface) {
@@ -21,16 +25,15 @@ void ServerDataDevice::send_selection(wl_client* client) {
     return;
   }
 
-  auto selected = this->selected_.lock();
-  if (!selected || !selected->data_source().lock()) {
+  const auto selected = this->selected_.lock();
+  if (!selected) {
     client_seat.value()->data_device.send_selection(std::nullopt);
     return;
   }
-  const auto selected_source = selected->data_source().lock();
-  const auto offer = proto::wayland::data_device_manager::data_offer::create(
-      client, selected_source);
+  const auto offer =
+      proto::wayland::data_device_manager::data_offer::create(client, selected);
   client_seat.value()->data_device.send_data_offer(offer);
-  selected_source->for_each_mime([&offer](const std::string& mime) {
+  selected->for_each_mime([&offer](const std::string& mime) {
     offer->send_offer(mime);
   });
   client_seat.value()->data_device.send_selection(offer);

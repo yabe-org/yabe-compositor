@@ -11,7 +11,7 @@
 #include "core/surface.hpp"
 
 namespace yabe::core::data_device {
-class DataDevice : public std::enable_shared_from_this<DataDevice> {
+class DataDevice {
  public:
   DISABLE_MOVE_AND_COPY(DataDevice);
   explicit DataDevice(wl_resource* resource);
@@ -24,12 +24,8 @@ class DataDevice : public std::enable_shared_from_this<DataDevice> {
   [[nodiscard]] wl_resource* resource() const {
     return this->resource_;
   }
-  [[nodiscard]] std::weak_ptr<DataSource> data_source() const {
-    return this->source_;
-  }
 
  private:
-  std::weak_ptr<DataSource> source_;
-  wl_resource*              resource_;
+  wl_resource* resource_;
 };
 }  // namespace yabe::core::data_device

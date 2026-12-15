@@ -7,14 +7,18 @@
 #include "common/edge.hpp"
 #include "common/margin.hpp"
 #include "common/unit.hpp"
+#include "core/layer-manager.hpp"
 #include "core/server.hpp"
 
 namespace yabe::proto::wlr::layer_shell::layer_surface {
 LayerSurface::LayerSurface(wl_resource* resource,
-    std::shared_ptr<core::Surface>& wl_surface, std::string&& name_space)
+    std::shared_ptr<core::Surface>& wl_surface, std::string&& name_space,
+    core::Layer layer)
     : resource_(resource)
     , wl_surface_(wl_surface)
     , name_space_(std::move(name_space)) {
+  this->pending_.layer = layer;
+  this->current_.layer = layer;
   LOG_DBG("layer_surface#{}: created", wl_resource_get_id(resource));
 }
 LayerSurface::~LayerSurface() {
@@ -22,8 +26,17 @@ LayerSurface::~LayerSurface() {
 }
 
 void LayerSurface::commit() {
+  const auto previous_layer = this->current_.layer;
+  if (previous_layer != this->pending_.layer) {
+    core::server::get().layer_manager.move_to_another_layer(
+        this->shared_from_this(), previous_layer, this->pending_.layer);
+  }
   this->current_ = this->pending_;
   core::server::get().layer_manager.reconfigure_layer(this->current_.layer);
+  if (previous_layer != this->current_.layer) {
+    // the exclusive zone of this surface no longer affects the previous layer
+    core::server::get().layer_manager.reconfigure_layer(previous_layer);
+  }
 }
 [[nodiscard]] std::shared_ptr<core::Toplevel> LayerSurface::get_toplevel() {
   return {};
@@ -263,7 +276,8 @@ void handle_destruction(wl_resource* resource) {
 }  // namespace
 
 void create(wl_client* client, int version, uint32_t id,
-    std::shared_ptr<core::Surface>& wl_surface, const char* name_space) {
+    std::shared_ptr<core::Surface>& wl_surface, const char* name_space,
+    core::Layer layer) {
   wl_resource* resource =
       wl_resource_create(client, &zwlr_layer_surface_v1_interface, version, id);
   if (resource == nullptr) {
@@ -272,8 +286,8 @@ void create(wl_client* client, int version, uint32_t id,
   }
   wl_resource_set_implementation(resource, &kImpl, nullptr, handle_destruction);
   auto self = std::make_shared<LayerSurface>(
-      resource, wl_surface, std::string{name_space});
+      resource, wl_surface, std::string{name_space}, layer);
   wl_surface->set_role(self);
-  core::server::get().layer_manager.add(std::move(self));
+  core::server::get().layer_manager.add(layer, std::move(self));
 }
 }  // namespace yabe::proto::wlr::layer_shell::layer_surface

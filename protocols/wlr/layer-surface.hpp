@@ -5,6 +5,7 @@
 #include <wlr-layer-shell-protocol.h>
 
 #include <cstdint>
+#include <memory>
 
 #include "common/box.hpp"
 #include "common/common.hpp"
@@ -15,11 +16,13 @@
 #include "core/surface.hpp"
 
 namespace yabe::proto::wlr::layer_shell::layer_surface {
-class LayerSurface : public core::SurfaceRole {
+class LayerSurface : public core::SurfaceRole,
+                     public std::enable_shared_from_this<LayerSurface> {
  public:
   DISABLE_MOVE_AND_COPY(LayerSurface);
   LayerSurface(wl_resource*           resource,
-      std::shared_ptr<core::Surface>& wl_surface, std::string&& name_space);
+      std::shared_ptr<core::Surface>& wl_surface, std::string&& name_space,
+      core::Layer layer);
   ~LayerSurface() override;
 
   void                                          commit() override;
@@ -78,5 +81,6 @@ class LayerSurface : public core::SurfaceRole {
 };
 
 void create(wl_client* client, int version, uint32_t id,
-    std::shared_ptr<core::Surface>& wl_surface, const char* name_space);
+    std::shared_ptr<core::Surface>& wl_surface, const char* name_space,
+    core::Layer layer);
 }  // namespace yabe::proto::wlr::layer_shell::layer_surface

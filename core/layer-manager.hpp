@@ -35,8 +35,9 @@ class LayerManager {
   explicit LayerManager() = default;
   ~LayerManager()         = default;
 
-  void                              add(StoredLayerSurface&& surface);
-  void                              remove(wl_resource* resource);
+  void add(Layer layer, StoredLayerSurface&& surface);
+  void remove(wl_resource* resource);
+  void move_to_another_layer(StoredLayerSurface surface, Layer src, Layer dst);
   std::optional<StoredLayerSurface> get(wl_resource* resource) const;
   void                              reconfigure_all() const;
   void                              reconfigure_layer(Layer layer) const;

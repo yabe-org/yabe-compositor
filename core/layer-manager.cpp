@@ -66,9 +66,9 @@ common::Box2D viewport() {
 }
 }  // namespace
 
-void LayerManager::add(StoredLayerSurface&& surface) {
-  auto layer = static_cast<size_t>(surface->layer());
-  surfaces_.at(layer).emplace(surface->resource(), std::move(surface));
+void LayerManager::add(Layer layer, StoredLayerSurface&& surface) {
+  surfaces_.at(static_cast<size_t>(layer))
+      .emplace(surface->resource(), std::move(surface));
 }
 void LayerManager::remove(wl_resource* resource) {
   for (auto& layer : surfaces_) {
@@ -78,6 +78,17 @@ void LayerManager::remove(wl_resource* resource) {
       return;
     }
   }
+}
+void LayerManager::move_to_another_layer(
+    StoredLayerSurface surface, Layer src, Layer dst) {
+  if (src == dst) {
+    return;
+  }
+  auto* resource = surface->resource();
+  if (surfaces_.at(static_cast<size_t>(src)).erase(resource) == 0) {
+    return;
+  }
+  surfaces_.at(static_cast<size_t>(dst)).emplace(resource, std::move(surface));
 }
 
 std::optional<LayerManager::StoredLayerSurface> LayerManager::get(

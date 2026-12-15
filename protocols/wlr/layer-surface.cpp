@@ -100,16 +100,14 @@ void LayerSurface::reconfigure(
         std::max(available_area.height, common::unit::Pixel{0});
   }
 
-  if (this->box_ == result) {
-    return;
+  if (this->state_ == State::INITIAL || this->box_ != result) {
+    zwlr_layer_surface_v1_send_configure(this->resource_,
+        core::server::get().next_serial(), *result.width, *result.height);
+    this->box_ = result;
+    if (this->state_ == State::INITIAL) {
+      this->state_ = State::SENT_FIRST_CONFIGURE;
+    }
   }
-
-  if (this->state_ == State::INITIAL) {
-    this->state_ = State::SENT_FIRST_CONFIGURE;
-  }
-  zwlr_layer_surface_v1_send_configure(this->resource_,
-      core::server::get().next_serial(), *result.width, *result.height);
-  this->box_ = result;
 
   const auto wl_surface = this->wl_surface_.lock();
   if (wl_surface && wl_surface->has_buffer()) {

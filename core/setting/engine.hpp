@@ -5,6 +5,7 @@
 #include <lua.hpp>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #ifdef YABE_SETTING_ENABLE_META_FILE_GENERATION
@@ -13,6 +14,7 @@
 #include "common/common.hpp"
 #include "common/is-vector.hpp"
 #include "core/setting/schema/dispatcher-id.hpp"
+#include "core/setting/schema/enumeration.hpp"
 #include "core/setting/schema/lua-function.hpp"
 #include "core/setting/schema/table.hpp"
 
@@ -159,6 +161,23 @@ class Engine {
                 result.template set<Field::kName>(std::move(*value));
               } else {
                 is_valid = false;
+              }
+            } else if constexpr (schema::SettingEnum<
+                                     typename Field::ValueType>) {
+              using ValueType = typename Field::ValueType;
+              // unlike other types, an unknown value falls back to default
+              // (the field is not set) instead of making the table invalid
+              if (lua_type(this->l_, -1) != LUA_TSTRING) {
+                is_valid = false;
+              } else {
+                const std::string_view name = lua_tostring(this->l_, -1);
+                if (auto value = schema::parse_enum<ValueType>(name)) {
+                  result.template set<Field::kName>(*value);
+                } else {
+                  LOG_ERR("'{}' is invalid ({}); expected: {}",
+                      static_cast<std::string_view>(Field::kName), name,
+                      schema::joined_enum_names<ValueType>());
+                }
               }
             } else {
               auto value = this->get_stack_value<typename Field::ValueType>(-1);

@@ -26,6 +26,16 @@ std::string lua_type_name(const reference::Type& type) {
       return "string";
     case Kind::DISPATCHER:
       return kDispatcherTypeName;
+    case Kind::STRING_UNION: {
+      std::string result;
+      for (const auto& value : type.values) {
+        if (!result.empty()) {
+          result += '|';
+        }
+        result += '"' + value + '"';
+      }
+      return result;
+    }
     case Kind::ARRAY:
       assert(type.element.size() == 1);
       return lua_type_name(type.element.front()) + "[]";

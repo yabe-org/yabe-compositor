@@ -3,11 +3,14 @@
 #include <algorithm>
 #include <array>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
+
+#include "core/setting/schema/enumeration.hpp"
 
 namespace yabe::core::setting::schema {
 template <std::size_t N>
@@ -33,6 +36,14 @@ struct Field {
 
   constexpr Field(std::string_view description, Type&& default_value)
       : description(description), default_value(std::move(default_value)) {
+    if constexpr (SettingEnum<Type>) {
+      check_enum_entries<Type>();
+      // fields are constructed in constant expressions,
+      // so throwing here results in a compile error
+      if (this->default_value == Type::COUNT) {
+        throw std::invalid_argument("default value must not be COUNT");
+      }
+    }
   }
 };
 

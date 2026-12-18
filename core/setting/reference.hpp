@@ -17,17 +17,20 @@ struct Type {
     NUMBER,
     STRING,
     DISPATCHER,
+    STRING_UNION,
     ARRAY,
     FUNCTION,
     TABLE,
   };
-  Kind                   kind;
+  Kind                     kind;
   /// ARRAY: the element type (exactly one)
-  std::vector<Type>      element;
+  std::vector<Type>        element;
   /// FUNCTION: parameters of the callback
-  std::vector<Parameter> parameters;
+  std::vector<Parameter>   parameters;
   /// TABLE: name of the table in Reference::tables
-  std::string            table_name;
+  std::string              table_name;
+  /// STRING_UNION: acceptable strings
+  std::vector<std::string> values;
 };
 
 struct Parameter {

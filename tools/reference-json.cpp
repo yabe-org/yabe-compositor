@@ -24,6 +24,8 @@ const char* kind_name(reference::Type::Kind kind) {
       return "string";
     case Kind::DISPATCHER:
       return "dispatcher";
+    case Kind::STRING_UNION:
+      return "string-union";
     case Kind::ARRAY:
       return "array";
     case Kind::FUNCTION:
@@ -64,6 +66,14 @@ JsonValue to_json(const reference::Type& type) {
     case reference::Type::Kind::TABLE:
       result.push_back({.key = "table", .value = type.table_name});
       break;
+    case reference::Type::Kind::STRING_UNION: {
+      JsonArray values;
+      for (const auto& value : type.values) {
+        values.emplace_back(value);
+      }
+      result.push_back({.key = "values", .value = std::move(values)});
+      break;
+    }
     default:
       break;
   }
@@ -113,6 +123,7 @@ JsonValue to_json(const reference::Namespace& ns) {
                   .element    = {},
                   .parameters = {},
                   .table_name = {},
+                  .values     = {},
               })                                                      },
       });
     }

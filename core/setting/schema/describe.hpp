@@ -9,6 +9,7 @@
 #include "common/is-vector.hpp"
 #include "core/setting/reference.hpp"
 #include "core/setting/schema/dispatcher-id.hpp"
+#include "core/setting/schema/enumeration.hpp"
 #include "core/setting/schema/lua-function.hpp"
 #include "core/setting/schema/table.hpp"
 
@@ -48,7 +49,17 @@ reference::Type describe_lua_function_type(
           .type = describe_type<typename Parameters::ValueType>(),
       }...},
       .table_name = {},
+      .values     = {},
   };
+}
+
+template <SettingEnum T>
+std::vector<std::string> enum_names() {
+  std::vector<std::string> result;
+  for (const auto& entry : EnumTraits<T>::kEntries) {
+    result.emplace_back(entry.name);
+  }
+  return result;
 }
 
 template <typename T>
@@ -60,9 +71,18 @@ reference::Type describe_type() {
         .element = {describe_type<typename common::IsVector<T>::value_type>()},
         .parameters = {},
         .table_name = {},
+        .values     = {},
     };
   } else if constexpr (IsLuaFunction<T>::value) {
     return describe_lua_function_type(std::type_identity<T>{});
+  } else if constexpr (SettingEnum<T>) {
+    return {
+        .kind       = Kind::STRING_UNION,
+        .element    = {},
+        .parameters = {},
+        .table_name = {},
+        .values     = enum_names<T>(),
+    };
   } else {
     const auto kind = [] {
       if constexpr (std::is_same_v<T, bool>) {
@@ -81,7 +101,13 @@ reference::Type describe_type() {
         static_assert(false, "Unsupported type for the reference");
       }
     }();
-    return {.kind = kind, .element = {}, .parameters = {}, .table_name = {}};
+    return {
+        .kind       = kind,
+        .element    = {},
+        .parameters = {},
+        .table_name = {},
+        .values     = {},
+    };
   }
 }
 
@@ -91,6 +117,7 @@ inline reference::Type describe_table_type(std::string table_name) {
       .element    = {},
       .parameters = {},
       .table_name = std::move(table_name),
+      .values     = {},
   };
 }
 
@@ -117,6 +144,10 @@ void describe_table(const Table<Fields...>& table, const std::string& name,
           if constexpr (requires { field.type; }) {
             described.type =
                 describe_table_type(name + pascal_case(field_name));
+          } else if constexpr (SettingEnum<typename Field::ValueType>) {
+            described.type = describe_type<typename Field::ValueType>();
+            described.default_value = reference::DefaultValue{
+                std::string(enum_name(field.default_value))};
           } else {
             using ValueType = Field::ValueType;
             static_assert(
